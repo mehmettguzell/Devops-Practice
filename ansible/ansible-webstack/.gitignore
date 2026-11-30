@@ -1,1 +1,3 @@
 *.retry
+ip.txt
+ansible_aws.txt
