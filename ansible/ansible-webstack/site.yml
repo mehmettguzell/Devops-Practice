@@ -4,36 +4,60 @@
   tasks:
     - name: Install base packages
       ansible.builtin.apt:
-        name:
-          - git
-          - curl
-          - tree
-          - ufw
+        name: "{{ base_packages }}"
         state: present
         update_cache: true
         cache_valid_time: 3600
 
     - name: Create Deploy user
       ansible.builtin.user:
-        name: deploy
+        name: "{{ deploy_user }}"
         shell: /bin/bash
         create_home: true
         state: present
 
     - name: Authorize my SSH key for deploy
       ansible.posix.authorized_key:
-        user: deploy
+        user: "{{ deploy_user }}"
         key: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/ansible_deploy.pub') }}"
         state: present
 
     - name: Allow deploy user to use sudo without password
       ansible.builtin.copy:
-        content: "deploy ALL=(ALL) NOPASSWD:ALL\n"
+        content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
         dest: /etc/sudoers.d/deploy
         owner: root
         group: root
         mode: "0440"
         validate: /usr/sbin/visudo -cf %s
+
+    - name: Configure UFW firewall
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ ufw_allowed_ports }}"
+      loop_control:
+        label: "{{ item }}/tcp"
+
+    - name: Enable UFW firewall
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - name: Check reboot-required flag
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_flag
+
+    - name: Report pending reboot
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: yeniden başlatma gerekli, yeniden başlatılıyor..."
+      when: reboot_flag.stat.exists
+
+    - name: Reboot server if required
+      ansible.builtin.reboot:
+      when: reboot_flag.stat.exists
 
 - name: Configure web servers
   hosts: web
@@ -49,3 +73,10 @@
         name: nginx
         state: started
         enabled: true
+
+- name: Show web IP on db
+  hosts: db
+  tasks:
+    - name: Print web1 IP
+      ansible.builtin.debug:
+        msg: "web1 IP: {{ hostvars['ansible_web']['ansible_facts']['default_ipv4']['address'] }}"

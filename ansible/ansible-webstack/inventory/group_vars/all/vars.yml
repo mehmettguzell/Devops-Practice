@@ -1,0 +1,7 @@
+ansible_user: deploy
+deploy_user: deploy
+base_packages:
+  - tree
+  - curl
+  - git
+  - ufw
