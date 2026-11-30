@@ -1,6 +1,13 @@
 - name: Prepare all servers
   hosts: all
   become: true
+
+  handlers:
+    - name: Reload ssh
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+
   tasks:
     - name: Install base packages
       ansible.builtin.apt:
@@ -45,6 +52,17 @@
         state: enabled
         policy: deny
 
+    - name: Deploy SSH hardening drop-in
+      ansible.builtin.template:
+        src: templates/sshd-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify:
+        - Reload ssh
+
     - name: Check reboot-required flag
       ansible.builtin.stat:
         path: /var/run/reboot-required
@@ -62,11 +80,55 @@
 - name: Configure web servers
   hosts: web
   become: true
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+
   tasks:
     - name: Install Nginx
       ansible.builtin.apt:
         name: nginx
         state: present
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify:
+        - Reload nginx
+
+    - name: Render nginx site configuration
+      ansible.builtin.template:
+        src: templates/nginx-site.conf.j2
+        dest: /etc/nginx/sites-available/webstack
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload nginx
+
+    - name: Enable webstack site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/webstack
+        dest: /etc/nginx/sites-enabled/webstack
+        state: link
+      notify:
+        - Reload nginx
+
+    - name: Render index page
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Validate nginx config
+      ansible.builtin.command: nginx -t
+      changed_when: false
 
     - name: Ensure Nginx is running and enabled
       ansible.builtin.service:

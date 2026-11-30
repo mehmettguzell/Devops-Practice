@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+server{
+    listen 80 default_server;
+    server_name {{inventory_hostname}};
+    server_tokens off;
+    root /var/www/html;
+    index index.html;
+
+{% for header in nginx_security_headers | default([]) %}
+    add_header {{ header }} always;
+{% endfor %}
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
