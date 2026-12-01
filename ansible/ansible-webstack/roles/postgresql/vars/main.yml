@@ -1,0 +1,5 @@
+postgresql_packages:
+  - postgresql
+  - python3-psycopg2 # community.postgresql modülleri için
+  - acl # become_user: postgres için; pipelining açıkken sigorta
+postgresql_conf_dir: "/etc/postgresql/{{ postgresql_version }}/main"

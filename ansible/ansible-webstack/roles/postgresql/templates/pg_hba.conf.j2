@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# TYPE  DATABASE  USER      ADDRESS        METHOD
+local   all       postgres                 peer
+local   all       all                      peer
+host    all       all       127.0.0.1/32   scram-sha-256
+host    all       all       ::1/128        scram-sha-256
+
+{% for ip in postgresql_client_ips %}
+host    all       all       {{ ip }}/32    scram-sha-256
+{% endfor %}

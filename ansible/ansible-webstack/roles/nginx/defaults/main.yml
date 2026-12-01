@@ -1,0 +1,5 @@
+nginx_security_headers:
+  - "X-Content-Type-Options nosniff"
+  - "X-Frame-Options DENY"
+  - "Referrer-Policy no-referrer"
+  - "X-XSS-Protection 0"

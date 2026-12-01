@@ -1,0 +1,51 @@
+- name: Install PostgreSQL packages
+  ansible.builtin.apt:
+    name: "{{ postgresql_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Render PostgreSQL listen settings
+  ansible.builtin.template:
+    src: "postgresql.conf.j2"
+    dest: "{{ postgresql_conf_dir }}/conf.d/10-ansible.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify:
+    - Restart PostgreSQL
+
+- name: Render pg_hba.conf
+  ansible.builtin.template:
+    src: "pg_hba.conf.j2"
+    dest: "{{ postgresql_conf_dir }}/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify:
+    - Reload PostgreSQL
+
+- name: Allow PostgreSQL from client IPs
+  community.general.ufw:
+    rule: allow
+    port: "{{ postgresql_port }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+  loop: "{{ postgresql_client_ips }}"
+
+- name: Ensure PostgreSQL is running and enabled
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Flush handlers now
+  ansible.builtin.meta: flush_handlers
+
+- name: Ping postgresql as postgres
+  community.postgresql.postgresql_ping:
+    login_db: postgres
+  become: true
+  become_user: postgres
+  register: postgresql_ping_result
+  failed_when: not postgresql_ping_result.is_available
