@@ -1,0 +1,5 @@
+ufw_allowed_ports:
+  - 22
+
+postgresql_client_ips:
+  - "{{ hostvars[groups['web'][0]]['ansible_facts']['default_ipv4']['address'] }}"

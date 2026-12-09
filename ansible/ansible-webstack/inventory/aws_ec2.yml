@@ -1,0 +1,14 @@
+plugin: amazon.aws.aws_ec2
+use_deprecated_tags: false
+regions:
+  - eu-north-1
+filters:
+  tag:Project: ansible_lab
+  instance-state-name: running
+hostnames:
+  - tag:Name
+compose:
+  ansible_host: public_ip_address
+groups:
+  web: "ec2_tags.Role == 'web'"
+  db: "ec2_tags.Role == 'db'"

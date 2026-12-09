@@ -1,0 +1,67 @@
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create Deploy user
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Authorize my SSH key for deploy
+  ansible.posix.authorized_key:
+    user: "{{ deploy_user }}"
+    key: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/ansible_deploy.pub') }}"
+    state: present
+
+- name: Allow deploy user to use sudo without password
+  ansible.builtin.copy:
+    content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    dest: /etc/sudoers.d/deploy
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Configure UFW firewall
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allowed_ports }}"
+  loop_control:
+    label: "{{ item }}/tcp"
+
+- name: Enable UFW firewall
+  community.general.ufw:
+    state: enabled
+    policy: deny
+
+- name: Deploy SSH hardening drop-in
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify:
+    - Reload ssh
+
+- name: Check reboot_required flag
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: common_reboot_flag
+
+- name: Report pending reboot
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: yeniden başlatma gerekli, yeniden başlatılıyor..."
+  when: common_reboot_flag.stat.exists
+
+- name: Reboot server if required
+  ansible.builtin.reboot:
+  when: common_reboot_flag.stat.exists

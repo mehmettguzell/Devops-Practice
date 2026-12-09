@@ -1,0 +1,15 @@
+all:
+  vars:
+    ansible_private_key_file: ~/.ssh/ansible.pem
+    ansible_user: ubuntu
+    ansible_python_interpreter: /usr/bin/python3
+  children:
+    web:
+      hosts:
+        aws1:
+          # SSH configde tanımlanan ip nin hostanme'i
+          ansible_host: web1
+    db:
+      hosts:
+        aws2:
+          ansible_host: db1

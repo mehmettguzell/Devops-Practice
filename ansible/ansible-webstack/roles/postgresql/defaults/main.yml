@@ -1,0 +1,4 @@
+postgresql_version: "16"
+postgresql_port: 5432
+postgresql_listen_addresses: "*"
+postgresql_client_ips: []
