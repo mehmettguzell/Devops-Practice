@@ -35,7 +35,7 @@ Control node, managed node'lara SSH ile bağlanıp playbook'taki adımları uygu
 
 ## Ansible mimari grafiği
 
-- TODO
+![Control node, inventory ve playbook’u kullanarak web ve db sunucularına SSH ile bağlanır. Web sunucusunda nginx, db sunucusunda PostgreSQL çalışır.](images/ansible-mimari.svg)
 
 # Inventory vs Dinamik Inventory
 
@@ -371,6 +371,8 @@ Config değişmediyse task `ok` döner, handler hiç çalışmaz.
 
 Handler'lar notify edildikleri anda değil, **play'in sonunda** ve **sadece bir kez** çalışır. Lab'da nginx role'ündeki üç task (`default` sitesini silmek, config'i yazmak, siteyi etkinleştirmek) aynı `Reload nginx` handler'ını çağırıyor. Üçü de değişse bile nginx üç kez değil, en sonda bir kez reload edilir.
 
+![Aynı web sunucusunda üç task da changed dönerse üç bildirim tek bir Reload nginx işleminde birleşir. Üçü de ok dönerse handler çalışmaz.](images/nginx-handler.svg)
+
 Bazen beklemek yerine o taski o an çalıştırmak gerekeiblir. Örnek olarak, PostgreSQL role'ünde config değiştikten hemen sonra veritabanına bağlanıp çalıştığını test ediyoruz. `meta: flush_handlers`, o ana kadar bekleyen handler'ları hemen çalıştırır:
 
 ```yaml
@@ -536,6 +538,8 @@ Parça parça okursak:
 - `['default_ipv4']['address']`: sunucunun IP adresi.
 
 Bu değer, PostgreSQL role'ünün `defaults` içindeki boş `postgresql_client_ips` listesini ezer. `pg_hba.conf.j2` template'i ve firewall task'ı da bu listeyi kullanır. Web sunucusu yeniden kurulup IP'si değişse bile playbook'u tekrar çalıştırmak yeterlidir; db sunucusu yeni IP'yi kendiliğinden öğrenir.
+
+![Ansible, ilk web sunucusunun IP adresini hostvars üzerinden okur. DB için postgresql_client_ips listesine eklenen adres hem pg_hba.conf dosyasında hem de firewall kuralında kullanılır.](images/hostvars.svg)
 
 Bir şart var: web sunucusunun facts'leri, db play'i çalışmadan önce toplanmış olmalı. Lab'da ilk play `hosts: all` olduğu için Ansible bütün sunucuların facts'lerini en başta topluyor. Sadece db sunucusunu hedefleyen bir playbook çalıştırsaydık `hostvars` içinde web sunucusunun IP'si olmazdı.
 
