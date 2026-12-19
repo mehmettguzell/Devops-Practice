@@ -8,7 +8,8 @@ terraform {
 }
 
 provider "aws" {
-  region = "eu-north-1"
+  region              = "eu-north-1"
+  allowed_account_ids = [var.lab_account_id]
 }
 
 resource "aws_vpc" "web" {
